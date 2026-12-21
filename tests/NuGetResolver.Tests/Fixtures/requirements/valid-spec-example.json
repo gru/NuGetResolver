@@ -1,0 +1,15 @@
+{
+  "targetFramework": "net8.0",
+  "optimization": "minimal",
+  "allowPrerelease": false,
+  "packages": {
+    "PackageA": "*",
+    "PackageB": "[3.0.0,4.0.0)",
+    "PackageC": "[5.0.0]"
+  },
+  "constraints": {
+    "PackageD": "[2.10.0,)",
+    "PackageE": "(2.0.0,)",
+    "PackageF": "(,4.0.0)"
+  }
+}

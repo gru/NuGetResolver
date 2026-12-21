@@ -1,0 +1,6 @@
+{
+  "targetFramework": "net8.0 ",
+  "packages": {
+    "PackageA": "*"
+  }
+}

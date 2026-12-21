@@ -1,0 +1,6 @@
+{
+  "targetFramework": "",
+  "packages": {
+    "PackageA": "*"
+  }
+}

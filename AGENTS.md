@@ -2,33 +2,52 @@
 
 ## What this workspace is
 
-Greenfield project. As of 2026-12-21 the workspace holds a single file, `nuget-resolver-spec.md`: a Russian-language functional spec (ТЗ) for a .NET console tool that takes a declarative list of NuGet packages with version constraints plus a target TFM, computes a consistent set of central versions, and writes `Directory.Packages.props` for Central Package Management (CPM) with Central Package Transitive Pinning. No code, solution, or git repository exists yet.
+Greenfield project. `nuget-resolver-spec.md` is a Russian-language functional spec (ТЗ) for a .NET console tool that takes a declarative list of NuGet packages with version constraints plus a target TFM, computes a consistent set of central versions, and writes `Directory.Packages.props` for Central Package Management (CPM) with Central Package Transitive Pinning. As of 2026-12-21 the solution builds and task 1 is implemented: `NuGetResolver.sln` in the workspace root with the app (`src/NuGetResolver/`) and its tests (`tests/NuGetResolver.Tests/`), both on net8.0 with the SDK pinned to 8.0.x. `Domain/` (the domain model: versions, ranges, IDs, requirements, the metadata-read contract, statuses and diagnostics) and `Configuration/` (the strict `requirements.json` parser) hold code covered by the test suite. `Collector/`, `Storage/`, `Solver/`, `Output/` and `Commands/` exist but are still empty (kept in git by `.gitkeep`), and `Program.cs` is a placeholder entry point until the CLI of task 7 — there is no resolution, cache, network, output or CLI yet.
 
 - The spec is the source of truth and is **deliberately stricter than NuGet's own behaviour**. Read the relevant section (see the table at the end) before implementing — most rules below are not guessable from the project name.
 - Prose is Russian; input JSON keys, CLI statuses and cache states are English.
 - Scope is fixed by spec §2. Out of MVP: analysing or editing `.sln`/`.csproj`/`PackageReference`/source, multi-TFM props files, CVE or breaking-change scanning, DSL/GUI/database/server, full transitive pinning, restore-per-combination. Don't expand it.
 - Spec §14 gives a recommended build order (domain model, JSON parser and fixtures first; real feeds late). The order may change as long as the semantics and acceptance criteria hold.
-- Default `dotnet` SDK on this machine is **10.0.100** (8.0.4xx and 9.0.306 also installed) as of 2026-12-21 — re-check with `dotnet --list-sdks`. The spec leaves the tool's own TFM and dependency versions to the implementer based on the available SDK; the tool's TFM is independent of the TFM being analysed (one per run, e.g. net6.0, net8.0, net10.0).
+- The machine's default `dotnet` SDK is **10.0.100** (8.0.4xx and 9.0.306 are also installed) as of 2026-12-21 — re-check with `dotnet --list-sdks` — but `global.json` pins this workspace to the **8.0.x** branch (decisions are listed under «Layout and commands»). The tool's own TFM is fixed at net8.0 and is independent of the TFM being analysed (one per run, e.g. net6.0, net8.0, net10.0).
 
 ## Layout and commands
 
-Spec §8 mandates **exactly two `.csproj`** — the app and one test project — split by namespace and folder, not by assembly. No DI container, no database.
+The workspace root is the solution root — there is no intermediate `NuGetResolver/` folder. Spec §8 mandates **exactly two `.csproj`** — the app and one test project — split by namespace and folder, not by assembly. No DI container, no database. Namespaces follow the folders: `NuGetResolver` is the root namespace, each folder under `src/NuGetResolver/` is `NuGetResolver.<Folder>`, and tests live in `NuGetResolver.Tests`.
 
 ```text
-NuGetResolver/
+<workspace root>/
+  global.json                pins the 8.0.x SDK branch
   NuGetResolver.sln
-  src/NuGetResolver/          Program.cs
-    Configuration/            strict JSON validation → domain model
-    Domain/                   versions, ranges, IDs, requirements, metadata, graph, results, diagnostics
-    Collector/                fetch and normalise feed metadata, update cache (the only networked code)
-    Storage/                  JSON file cache, version index, snapshot and completeness info
-    Solver/                   offline search, natural resolution, pin/version optimisation
-    Output/                   deterministic XML and JSON report
-    Commands/                 CLI orchestration and result validation
-  tests/NuGetResolver.Tests/  Fixtures/
+  src/NuGetResolver/          Program.cs (placeholder until the CLI of task 7)
+    Configuration/            strict JSON validation → domain model (task 1, implemented)
+    Domain/                   versions, ranges, IDs, requirements, metadata, graph, results, diagnostics (task 1, implemented)
+    Collector/                fetch and normalise feed metadata, update cache (the only networked code) — empty until task 6
+    Storage/                  JSON file cache, version index, snapshot and completeness info — empty until task 4
+    Solver/                   offline search, natural resolution, pin/version optimisation — empty until tasks 2–3
+    Output/                   deterministic XML and JSON report — empty until task 7
+    Commands/                 CLI orchestration and result validation — empty until task 7
+  tests/NuGetResolver.Tests/  Domain/, Configuration/ (mirror the app folders), Fixtures/requirements/*.json
 ```
 
-Nothing is scaffolded, so **no build, lint or test commands exist yet**. Update this section with real paths when the solution is created. Expected shape: `dotnet build` and `dotnet test` on `NuGetResolver.sln`; the suite must pass with no network. The spec doesn't fix whether `NuGetResolver/` is the workspace root or a subfolder — settle that once, at scaffolding time.
+The five empty folders are kept in git by a `.gitkeep` placeholder each — git does not track empty directories, so without it the §8 layout would disappear on commit or clone.
+
+Commands, run from the workspace root:
+
+```sh
+dotnet build NuGetResolver.sln -p:TreatWarningsAsErrors=true   # the bar: 0 warnings, 0 errors, xUnit analyzers included
+dotnet test NuGetResolver.sln                                   # must pass with no network
+dotnet test NuGetResolver.sln --filter "FullyQualifiedName~T02" # one spec scenario by its ID
+```
+
+`Program.cs` is a placeholder entry point until task 7 builds the real CLI.
+
+Decisions fixed at scaffolding (2026-12-21):
+
+- **Target framework — `net8.0` for both projects.** This is the TFM of the tool itself; the TFM under analysis comes from `requirements.json` and does not depend on it.
+- **SDK — the 8.0.x branch via `global.json`** (`version` 8.0.100, `rollForward: latestMinor`): the machine default 10.0.100 is not picked up and no net8.0 targeting pack needs downloading. `dotnet --version` prints 8.0.x from the workspace root.
+- **Test framework — xUnit 2.9.3** with `xunit.runner.visualstudio` 4.0.2 and `Microsoft.NET.Test.Sdk` 18.13.0; no coverlet.
+- **NuGet packages — `NuGet.Versioning` 7.9.1 and `NuGet.Frameworks` 7.9.1**, the app's only package dependencies. Keep them on 7.x: the 8.0.x releases ship assets only for net10.0 and net472, so on net8.0 they produce NU1701, which is an error under warnings-as-errors.
+- **No `Directory.Packages.props` in the repository.** Package versions are written directly in the two `.csproj` files.
 
 CLI surface (spec §12; exact syntax may change, semantics may not):
 
@@ -42,13 +61,17 @@ nuget-resolver validate requirements.json --props Directory.Packages.props
 
 `resolve` without `--refresh` never contacts feeds. Exit codes must be meaningful; Ctrl-C must cancel promptly and cleanly.
 
+## Git
+
+- **Commit straight to `main`** unless the user asks for a different branch or flow. This is the repository owner's standing decision (2026-12-21): never create branches on your own initiative.
+
 ## Architecture boundaries
 
 - **Collector and Solver are independent.** Solver is strictly offline: no network, and it reads metadata only through an interface over a stable snapshot of the cache. Only the orchestrator (`Commands`) may collect missing data and re-run the solver. Fully offline mode issues **zero** requests even when the cache is incomplete.
 - **Not a NuGet Restore reimplementation.** Don't depend on NuGet's internal Restore API; graph and search primitives are our own. Use `NuGet.Versioning` and `NuGet.Frameworks` for version and TFM semantics; `NuGet.Protocol` or a small own V3 client is acceptable for the wire protocol. If you have to reimplement their equivalents, cover the NuGet semantics with tests.
 - Our natural-resolution model is only an **approximation** of NuGet. A result counts as NuGet-verified only after a real restore on a synthetic project (`validate`, spec §11) — one restore on the final graph, never per combination, reading `project.assets.json`. Keep that status (`NotRun`/`Passed`/`Failed`) separate from the search status and never present an unvalidated graph as confirmed.
 - Cache = JSON flat files in the spec §9.2 layout with a schema version and atomic writes. Cache normalised metadata, not `.nupkg`s. Store dependency groups for all TFMs, not just the current run's, and distinguish absent group / empty group / unknown metadata / confirmed-no-dependencies.
-- Never merge metadata for one package identity across feeds. Honour applicable source mappings; when the source is ambiguous, report a conflict or use an explicitly configured priority. The metadata source must match the feed policy used by the final restore. Cache paths must be traversal-safe and case-conflict-free.
+- Never merge metadata for one package identity across feeds. Honour applicable source mappings; when the source is ambiguous, report a conflict or use an explicitly configured priority. The metadata source must match the feed policy used by the final restore. Cache paths must be traversal-safe and case-conflict-free. A feed's `PackageSource.Name` is its NuGet.Config key verbatim (inner spaces allowed, e.g. «Microsoft Visual Studio Offline Packages») and is never a path segment — safe path keys for feeds are built by Storage, not taken from the name.
 
 ## Rules that are easy to get wrong (all mandatory)
 
@@ -61,7 +84,7 @@ nuget-resolver validate requirements.json --props Directory.Packages.props
 - Greedy pin removal gives only local minimality. Never report `Optimal` without a complete search. Own backtracking with constraint propagation and branch-and-bound is the suggested approach (MRV, newest-first); Z3/OR-Tools are not required.
 - Freshness = sum of ranks over the fixed root set (rank 0 = newest candidate per root). Don't score the variable-size transitive graph. `minimal` = fewest pins, then freshest roots; `latest` = freshest roots, then fewest pins. Ties prefer fresher root versions, then lower pin versions, in stable ID order — formalise the exact rule in code and tests.
 - Dependency groups: use the single nearest compatible group by NuGet's rules. Never apply all groups of one version; never map a package's major to a .NET major. Meta-packages and packages without lib assets are not rejected for that reason alone.
-- With `allowPrerelease: false` prerelease versions are never selected; an explicitly requested version that violates the policy is diagnosed, not silently skipped.
+- With `allowPrerelease: false` prerelease versions are never selected; an explicitly requested version that violates the policy is diagnosed, not silently skipped — an exact prerelease version or any range in which no stable version exists at all (`[5.0.0-beta,5.0.0)`) is `InvalidInput` at parse time. With `allowPrerelease: true` only the policy applies to root ranges (`PackageVersionRange.SatisfiesAsRoot` — `*` and `[1.0.0,)` admit prerelease), while a dependency's range additionally needs a prerelease bound (`SatisfiesAsDependency`, NuGet's rule) — a decision taken while doing task 1, pinned by the T16 tests.
 
 ### Downloadability and HTTP (spec §9.4–9.6)
 
@@ -81,6 +104,8 @@ nuget-resolver validate requirements.json --props Directory.Packages.props
 
 - NuGet `VersionRange` semantics, never string comparison (`2.10.0 > 2.9.0`). `*` is the only floating range required for MVP; reject unsupported expressions explicitly. Prefer `[v]` for exact versions.
 - Package IDs are case-insensitive: reject duplicates after normalisation. An ID present in both `packages` and `constraints` takes the intersection; an empty intersection for a root is a resolution error.
+- A package ID must satisfy NuGet's own ID syntax (`^\w+([.-]\w+)*$`: words of letters, digits and `_` separated by single `.` or `-`); anything else — path separators, leading/trailing dots, invisible format characters — is `InvalidInput`. `PackageId.NormalizedValue` is an upper-case key consistent with `PackageId` equality for in-memory dictionaries; it is not a cache-path key (Storage builds those and detects case collisions).
+- A target TFM must be a concrete supported platform with a non-zero version for which `NuGet.Frameworks` builds a canonical short name — so a portable framework without a known profile, `any` or a zero version is never valid. The value of `targetFramework` is additionally restricted by the input policy of `TargetFrameworks.ParseInput` (the one place it is described, pinned by tests): .NET / .NET Core (e.g. net8.0, netcoreapp3.1), .NET Standard and the released .NET Framework 2.0–4.8.1 only — other families (portable/PCL, UWP, Xamarin, Silverlight, Tizen, …) and strings NuGet silently reads as another platform (`net10` is .NET Framework 1.0) are `InvalidInput`. That policy applies to user input only: TFMs read from feed metadata go through `TargetFrameworks.Parse`, never `ParseInput`.
 - Keep JSON parsing separate from the internal requirements model so a future DSL can reuse the solver unchanged.
 
 ### Secrets (spec §4.4)

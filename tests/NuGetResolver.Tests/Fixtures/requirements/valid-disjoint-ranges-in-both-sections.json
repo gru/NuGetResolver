@@ -1,0 +1,9 @@
+{
+  "targetFramework": "net8.0",
+  "packages": {
+    "PackageC": "[1.0.0]"
+  },
+  "constraints": {
+    "PACKAGEC": "[2.0.0]"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "targetFramework": "net8.0",
+  "packages": {
+    "PackageA": "*"
+  },
+  "sources": ["https://packages.example.internal/v3/index.json"]
+}

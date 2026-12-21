@@ -1,0 +1,7 @@
+{
+  "targetFramework": "net8.0",
+  "allowPrerelease": false,
+  "packages": {
+    "PackageA": "[5.0.0-beta]"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "targetFramework": "net10.0",
+  "optimization": "latest",
+  "allowPrerelease": true,
+  "packages": {
+    "PackageA": "[5.0.0-beta]",
+    "PackageB": "*"
+  },
+  "constraints": {
+    "PackageC": "(,3.0.0)"
+  }
+}

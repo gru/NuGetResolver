@@ -1,0 +1,13 @@
+{
+  "targetFramework": "net8.0",
+  "packages": {
+    "Any": "*",
+    "Exact": "[2.10.0]",
+    "AtLeast": "[2.10.0,)",
+    "Above": "(2.0.0,)",
+    "Below": "(,3.0.0)",
+    "Between": "[2.0.0,3.0.0)",
+    "Bare": "1.0.0",
+    "NumericOrder": "(2.9.0,)"
+  }
+}

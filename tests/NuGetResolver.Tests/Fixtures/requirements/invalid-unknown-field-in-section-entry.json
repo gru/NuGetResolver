@@ -1,0 +1,9 @@
+{
+  "targetFramework": "net8.0",
+  "packages": {
+    "PackageA": {
+      "version": "[1.0.0)",
+      "reason": "pinned by the security policy"
+    }
+  }
+}

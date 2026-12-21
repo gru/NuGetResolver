@@ -1,0 +1,6 @@
+{
+  "targetFramework": "garbage",
+  "packages": {
+    "PackageA": "*"
+  }
+}
