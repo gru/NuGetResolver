@@ -1,0 +1,94 @@
+{
+  "snapshotId": "state-dependency-groups",
+  "sources": [
+    {
+      "name": "nuget.org",
+      "url": "https://api.nuget.org/v3/index.json"
+    }
+  ],
+  "packages": {
+    "Grouped": {
+      "nuget.org": {
+        "versions": [
+          "1.0.0"
+        ],
+        "1.0.0": {
+          "groups": {
+            "net8.0": {
+              "DepA": "[1.0.0,)",
+              "depb": "*"
+            },
+            ".NETCoreApp,Version=v6.0": {
+              "DepA": "[1.0.0,)"
+            },
+            "netstandard2.0": {}
+          }
+        }
+      }
+    },
+    "CatchAll": {
+      "nuget.org": {
+        "versions": [
+          "1.0.0",
+          "2.0.0"
+        ],
+        "1.0.0": {
+          "groups": {
+            "any": {
+              "DepA": "*"
+            }
+          }
+        },
+        "2.0.0": {
+          "groups": {
+            "": {
+              "DepA": "[1.0.0,)"
+            },
+            "net472": {}
+          }
+        }
+      }
+    },
+    "NoGroups": {
+      "nuget.org": {
+        "versions": [
+          "1.0.0"
+        ],
+        "1.0.0": {
+          "groups": {}
+        }
+      }
+    },
+    "UnknownGroups": {
+      "nuget.org": {
+        "versions": [
+          "1.0.0",
+          "2.0.0"
+        ],
+        "1.0.0": {
+          "groups": "NotCollected"
+        },
+        "2.0.0": {
+          "groups": "SourceAccessDenied"
+        }
+      }
+    },
+    "OtherPlatforms": {
+      "nuget.org": {
+        "versions": [
+          "1.0.0"
+        ],
+        "1.0.0": {
+          "groups": {
+            "agnostic": {
+              "DepA": "*"
+            },
+            "someunknownplatform": {
+              "DepB": "[2.0.0,)"
+            }
+          }
+        }
+      }
+    }
+  }
+}

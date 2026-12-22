@@ -1,0 +1,23 @@
+{
+  "snapshotId": "t15-groups-per-tfm",
+  "defaultAssets": { "lib": ["net6.0"] },
+  "sources": [ { "name": "nuget.org", "url": "https://api.nuget.org/v3/index.json" } ],
+  "packages": {
+    "P": { "nuget.org": { "versions": ["1.0.0"], "1.0.0": { "groups": {
+      "net6.0": { "X6": "[1.0.0,)" },
+      "net8.0": { "X8": "[1.0.0,)" },
+      "net10.0": { "X10": "[1.0.0,)" },
+      "netstandard2.0": { "XS": "[1.0.0,)" }
+    } } } },
+    "L": { "nuget.org": { "versions": ["1.0.0"], "1.0.0": { "groups": {
+      "any": { "XL": "[1.0.0,)" },
+      "net472": { "YL": "[1.0.0,)" }
+    } } } },
+    "X6": { "nuget.org": { "versions": ["1.0.0"], "1.0.0": {} } },
+    "X8": { "nuget.org": { "versions": ["1.0.0"], "1.0.0": {} } },
+    "X10": { "nuget.org": { "versions": ["1.0.0"], "1.0.0": {} } },
+    "XS": { "nuget.org": { "versions": ["1.0.0"], "1.0.0": {} } },
+    "XL": { "nuget.org": { "versions": ["1.0.0"], "1.0.0": {} } },
+    "YL": { "nuget.org": { "versions": ["1.0.0"], "1.0.0": {} } }
+  }
+}

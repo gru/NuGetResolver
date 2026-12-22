@@ -1,0 +1,16 @@
+{
+  "snapshotId": "invalid",
+  "sources": [
+    {
+      "name": "nuget.org",
+      "url": "https://api.nuget.org/v3/index.json"
+    }
+  ],
+  "packages": {
+    "PackageA": {
+      "nuget.org": {
+        "updatedAt": "2026-01-01T10:00:00Z"
+      }
+    }
+  }
+}

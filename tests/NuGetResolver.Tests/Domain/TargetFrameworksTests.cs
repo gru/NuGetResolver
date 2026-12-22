@@ -253,6 +253,123 @@ public sealed class TargetFrameworksTests
         Assert.Throws<FormatException>(() => TargetFrameworks.ParseInput("net10"));
     }
 
+    // ---- TFM из метаданных feed (dependency groups, assets): catch-all и неизвестные платформы — легальны ----
+
+    // Реальный catch-all: <group> без targetFramework. NuGet.Frameworks парсит пустую строку в Unsupported,
+    // а NuGet применяет такую группу к любой платформе — то есть как Any.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void ParseFromFeed_empty_or_null_is_AnyFramework(string? name)
+    {
+        var framework = TargetFrameworks.ParseFromFeed(name);
+
+        Assert.Equal(NuGetFramework.AnyFramework, framework);
+        Assert.True(framework.IsAny);
+        Assert.False(framework.IsUnsupported);
+    }
+
+    [Theory]
+    [InlineData("any")]
+    [InlineData("Any")]
+    [InlineData("ANY")]
+    public void ParseFromFeed_any_is_AnyFramework(string name)
+        => Assert.Equal(NuGetFramework.AnyFramework, TargetFrameworks.ParseFromFeed(name));
+
+    [Theory]
+    [InlineData("net8.0", "net8.0", ".NETCoreApp")]
+    [InlineData(".NETCoreApp,Version=v8.0", "net8.0", ".NETCoreApp")]
+    [InlineData("netstandard2.0", "netstandard2.0", ".NETStandard")]
+    [InlineData(".NETStandard,Version=v2.0", "netstandard2.0", ".NETStandard")]
+    [InlineData("net472", "net472", ".NETFramework")]
+    [InlineData("agnostic", "agnostic", "Agnostic")]
+    [InlineData("net8.0-windows7.0", "net8.0-windows7.0", ".NETCoreApp")]
+    public void ParseFromFeed_accepts_short_and_full_names_like_NuGet(string name, string shortFolder, string frameworkName)
+    {
+        var framework = TargetFrameworks.ParseFromFeed(name);
+
+        Assert.Equal((shortFolder, frameworkName), (framework.GetShortFolderName(), framework.Framework));
+        Assert.Equal(NuGetFramework.Parse(name), framework);
+    }
+
+    [Theory]
+    [InlineData("garbage")]
+    [InlineData("someunknownplatform")]
+    [InlineData("net8.0 ")]
+    [InlineData("unsupported")]
+    // Часть невалидных строк NuGet.Frameworks не переводит в Unsupported, а бросает — здесь они тоже Unsupported.
+    [InlineData(".NETCoreApp,Version= v4.5")]
+    [InlineData(".NETCoreApp,Version=v")]
+    [InlineData(".NETCoreApp,Version=vx")]
+    [InlineData(",")]
+    [InlineData(",,")]
+    [InlineData(".NETCoreApp,Version=v99999999999999999999")]
+    public void ParseFromFeed_unknown_or_unparseable_is_Unsupported_without_throwing(string name)
+    {
+        var framework = TargetFrameworks.ParseFromFeed(name);
+
+        Assert.Equal(NuGetFramework.UnsupportedFramework, framework);
+        Assert.True(framework.IsUnsupported);
+    }
+
+    [Theory]
+    [InlineData("any")]
+    [InlineData("agnostic")]
+    public void ParseFromFeed_admits_what_Parse_rejects(string name)
+    {
+        Assert.Throws<FormatException>(() => TargetFrameworks.Parse(name));
+
+        var framework = TargetFrameworks.ParseFromFeed(name);
+
+        Assert.False(TargetFrameworks.IsValid(framework));
+        Assert.False(framework.IsUnsupported);
+    }
+
+    // Свойство: на любом вводе метод не бросает и даёт либо то, что даёт сам NuGet.Frameworks, либо Unsupported
+    // для строк, на которых тот бросает.
+    [Fact]
+    public void ParseFromFeed_never_throws_and_agrees_with_NuGetFramework_Parse()
+    {
+        var random = new Random(20261222);
+
+        for (var i = 0; i < 50000; i++)
+        {
+            var text = RandomText(random, random.Next(0, 14));
+            var parsed = TargetFrameworks.ParseFromFeed(text);
+            NuGetFramework? byNuGet = null;
+            var nuGetThrows = false;
+
+            try
+            {
+                byNuGet = NuGetFramework.Parse(text);
+            }
+            catch (Exception exception) when (exception is ArgumentException or IndexOutOfRangeException or FormatException)
+            {
+                nuGetThrows = true;
+            }
+
+            if (nuGetThrows)
+            {
+                Assert.True(parsed.IsUnsupported, $"Ожидался Unsupported для «{Escape(text)}».");
+            }
+            else if (text.Length == 0)
+            {
+                // Единственное расхождение с NuGetFramework.Parse: пустая строка для NuGet — catch-all, а не Unsupported.
+                Assert.Equal(NuGetFramework.AnyFramework, parsed);
+            }
+            else
+            {
+                Assert.Equal(byNuGet, parsed);
+            }
+
+            // Всё, что прошёл Parse как целевой TFM, разбирается так же.
+            if (TargetFrameworks.TryParse(text, out var target))
+            {
+                Assert.Equal(target, parsed);
+            }
+        }
+    }
+
     // Свойство, на которое опираются поиск и отчёт: всё, что прошло IsValid, имеет каноническое имя, и его
     // получение не бросает. Перебираются в том числе portable-строки, на которых NuGet.Frameworks бросает.
     [Fact]

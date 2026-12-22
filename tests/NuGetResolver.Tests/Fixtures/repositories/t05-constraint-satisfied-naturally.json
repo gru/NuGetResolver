@@ -1,0 +1,9 @@
+{
+  "snapshotId": "t05-constraint-satisfied",
+  "defaultAssets": { "lib": ["net8.0"] },
+  "sources": [ { "name": "nuget.org", "url": "https://api.nuget.org/v3/index.json" } ],
+  "packages": {
+    "PackageA": { "nuget.org": { "versions": ["1.0.0"], "1.0.0": { "groups": { "net8.0": { "PackageC": "[3.0.0,)" } } } } },
+    "PackageC": { "nuget.org": { "versions": ["1.0.0", "2.0.0", "3.0.0"], "1.0.0": {}, "2.0.0": {}, "3.0.0": {} } }
+  }
+}

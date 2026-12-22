@@ -1,0 +1,32 @@
+{
+  "snapshotId": "source-policy",
+  "sourcePriority": "ExplicitPriority",
+  "defaultAssets": { "lib": ["net8.0"] },
+  "sources": [
+    { "name": "internal", "url": "https://feeds.example.com/internal/v3/index.json" },
+    { "name": "nuget.org", "url": "https://api.nuget.org/v3/index.json" }
+  ],
+  "packages": {
+    "PackageA": {
+      "internal": { "versions": ["1.0.0"], "1.0.0": { "groups": { "net8.0": { "X": "[1.0.0,)" } } } },
+      "nuget.org": { "versions": ["1.0.0"], "1.0.0": { "groups": { "net8.0": { "X": "[2.0.0,)" } } } }
+    },
+    "PackageB": {
+      "internal": { "versions": ["1.0.0"], "1.0.0": { "availability": "Unavailable" } },
+      "nuget.org": { "versions": ["1.0.0"], "1.0.0": {} }
+    },
+    "PackageC": {
+      "internal": { "versions": ["1.0.0"], "1.0.0": { "availability": "Unknown" } },
+      "nuget.org": { "versions": ["1.0.0"], "1.0.0": {} }
+    },
+    "PackageD": {
+      "internal": { "versions": ["1.0.0"], "1.0.0": {} },
+      "nuget.org": { "versions": ["1.0.0"], "1.0.0": {} }
+    },
+    "PackageE": {
+      "internal": { "versions": ["1.0.0"], "1.0.0": { "groups": { "net8.0": { "X": "[1.0.0,)" } } } },
+      "nuget.org": { "versions": ["1.0.0"], "1.0.0": { "groups": { ".NETCoreApp,Version=v8.0": { "X": "[1.0.0,)" } } } }
+    },
+    "X": { "nuget.org": { "versions": ["1.0.0", "2.0.0"], "1.0.0": {}, "2.0.0": {} } }
+  }
+}

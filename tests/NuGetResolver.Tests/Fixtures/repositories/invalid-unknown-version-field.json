@@ -1,0 +1,21 @@
+{
+  "snapshotId": "invalid",
+  "sources": [
+    {
+      "name": "nuget.org",
+      "url": "https://api.nuget.org/v3/index.json"
+    }
+  ],
+  "packages": {
+    "PackageA": {
+      "nuget.org": {
+        "versions": [
+          "1.0.0"
+        ],
+        "1.0.0": {
+          "unknownRecordField": true
+        }
+      }
+    }
+  }
+}

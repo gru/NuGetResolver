@@ -1,0 +1,10 @@
+{
+  "snapshotId": "t14-two-fixed-points",
+  "defaultAssets": { "lib": ["net8.0"] },
+  "sources": [ { "name": "nuget.org", "url": "https://api.nuget.org/v3/index.json" } ],
+  "packages": {
+    "PackageX": { "nuget.org": { "versions": ["1.0.0"], "1.0.0": { "groups": { "net8.0": { "PackageA": "[1.0.0,)", "PackageB": "[1.0.0,)" } } } } },
+    "PackageA": { "nuget.org": { "versions": ["1.0.0", "2.0.0"], "1.0.0": { "groups": { "net8.0": { "PackageB": "[2.0.0,)" } } }, "2.0.0": {} } },
+    "PackageB": { "nuget.org": { "versions": ["1.0.0", "2.0.0"], "1.0.0": { "groups": { "net8.0": { "PackageA": "[2.0.0,)" } } }, "2.0.0": {} } }
+  }
+}

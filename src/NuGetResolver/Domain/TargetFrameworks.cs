@@ -87,6 +87,38 @@ public static class TargetFrameworks
     }
 
     /// <summary>
+    /// Разбирает TFM из метаданных feed — dependency groups и assets (ТЗ §9.2, §10.3) — так, как их читает сам
+    /// NuGet, без политики ввода. Никогда не бросает.
+    /// </summary>
+    /// <remarks>
+    /// <para>Отсутствующее имя (<see langword="null"/> или пустая строка) — catch-all группа «без targetFramework»,
+    /// то есть <see cref="NuGetFramework.AnyFramework"/>: реальные nuspec содержат <c>&lt;group&gt;</c> без атрибута,
+    /// и NuGet применяет такую группу к любой платформе. Имя, которое NuGet.Frameworks не распознаёт или на котором
+    /// бросает, даёт <see cref="NuGetFramework.UnsupportedFramework"/>; исходное имя группа сохраняет отдельно
+    /// (<c>FrameworkName</c>), чтобы неизвестные платформы оставались различимы.</para>
+    /// <para>Отличается от <see cref="Parse"/>: тот — строгая фабрика <b>целевого</b> TFM запуска и отклоняет
+    /// обобщённые платформы; здесь же any, agnostic и неизвестные платформы — легальные состояния метаданных feed.
+    /// Это единственное правило разбора TFM из метаданных для Storage, Collector и тестовой инфраструктуры.</para>
+    /// </remarks>
+    public static NuGetFramework ParseFromFeed(string? name)
+    {
+        if (string.IsNullOrEmpty(name))
+        {
+            return NuGetFramework.AnyFramework;
+        }
+
+        try
+        {
+            return NuGetFramework.Parse(name);
+        }
+        catch (Exception exception) when (exception is ArgumentException or IndexOutOfRangeException or FormatException)
+        {
+            // Часть невалидных строк NuGet.Frameworks не переводит в Unsupported, а бросает — как и в TryParse.
+            return NuGetFramework.UnsupportedFramework;
+        }
+    }
+
+    /// <summary>
     /// Разбирает значение поля ввода <c>targetFramework</c>: конкретная поддерживаемая платформа (<see cref="Parse"/>)
     /// плюс политика ввода, отсекающая строки, которые NuGet.Frameworks молча читает не так, как ожидает пользователь:
     /// <list type="bullet">

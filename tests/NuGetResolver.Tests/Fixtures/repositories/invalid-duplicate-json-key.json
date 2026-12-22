@@ -1,0 +1,6 @@
+{
+  "snapshotId": "invalid-duplicate-json-key",
+  "snapshotId": "again",
+  "sources": [],
+  "packages": {}
+}

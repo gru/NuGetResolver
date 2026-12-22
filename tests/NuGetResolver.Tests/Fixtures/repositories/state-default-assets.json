@@ -1,0 +1,35 @@
+{
+  "snapshotId": "state-default-assets",
+  "defaultAssets": {
+    "lib": [
+      "net8.0"
+    ],
+    "ref": [
+      "net8.0"
+    ]
+  },
+  "sources": [
+    {
+      "name": "nuget.org",
+      "url": "https://api.nuget.org/v3/index.json"
+    }
+  ],
+  "packages": {
+    "P": {
+      "nuget.org": {
+        "versions": [
+          "1.0.0",
+          "2.0.0",
+          "3.0.0"
+        ],
+        "1.0.0": {},
+        "2.0.0": {
+          "assets": {}
+        },
+        "3.0.0": {
+          "assets": "Expired"
+        }
+      }
+    }
+  }
+}

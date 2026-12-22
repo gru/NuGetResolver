@@ -1,0 +1,11 @@
+{
+  "snapshotId": "invalid-unknown-field",
+  "sources": [
+    {
+      "name": "nuget.org",
+      "url": "https://api.nuget.org/v3/index.json",
+      "priority": 1
+    }
+  ],
+  "packages": {}
+}

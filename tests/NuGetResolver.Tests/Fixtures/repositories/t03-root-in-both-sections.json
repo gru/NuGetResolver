@@ -1,0 +1,1 @@
+{"snapshotId":"t03-both-sections","defaultAssets":{"lib":["net8.0"]},"sources":[{"name":"nuget.org","url":"https://api.nuget.org/v3/index.json"}],"packages":{"PackageA":{"nuget.org":{"versions":["1.0.0","2.10.0","3.0.0"],"1.0.0":{},"2.10.0":{},"3.0.0":{}}},"B":{"nuget.org":{"versions":["1.0.0"],"1.0.0":{"groups":{"net8.0":{"PACKAGEA":"[1.0.0,)"}}}}}}}

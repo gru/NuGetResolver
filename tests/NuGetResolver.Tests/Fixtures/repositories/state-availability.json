@@ -1,0 +1,110 @@
+{
+  "snapshotId": "state-availability",
+  "sources": [
+    {
+      "name": "nuget.org",
+      "url": "https://api.nuget.org/v3/index.json"
+    }
+  ],
+  "packages": {
+    "P": {
+      "nuget.org": {
+        "versions": [
+          "1.0.0",
+          "2.0.0",
+          "3.0.0",
+          "4.0.0",
+          "5.0.0",
+          "6.0.0",
+          "7.0.0",
+          "8.0.0",
+          "9.0.0",
+          "10.0.0",
+          "11.0.0",
+          "12.0.0",
+          "13.0.0"
+        ],
+        "1.0.0": {
+          "availability": "Available"
+        },
+        "2.0.0": {
+          "availability": {
+            "status": "Available",
+            "reason": "Confirmed",
+            "httpStatus": 200,
+            "attempts": 3,
+            "checkedAt": "2026-04-05T06:07:08Z"
+          }
+        },
+        "3.0.0": {
+          "availability": "Unavailable"
+        },
+        "4.0.0": {
+          "availability": {
+            "status": "Unavailable",
+            "reason": "Gone",
+            "httpStatus": 410,
+            "checkedAt": "2026-04-05T06:07:08Z",
+            "accessContext": "user:alice"
+          }
+        },
+        "5.0.0": {
+          "availability": {
+            "status": "Unavailable",
+            "reason": "NotFound"
+          }
+        },
+        "6.0.0": {
+          "availability": "Unknown"
+        },
+        "7.0.0": {
+          "availability": {
+            "status": "Unknown",
+            "reason": "TemporaryFailure",
+            "httpStatus": 429,
+            "attempts": 3,
+            "checkedAt": "2026-04-05T06:07:08Z"
+          }
+        },
+        "8.0.0": {
+          "availability": {
+            "status": "Unknown",
+            "reason": "Expired"
+          }
+        },
+        "9.0.0": {
+          "availability": {
+            "status": "Unknown",
+            "reason": "AccessContextMismatch"
+          }
+        },
+        "10.0.0": {
+          "availability": {
+            "status": "Unknown",
+            "reason": "AuthenticationFailed",
+            "httpStatus": 401,
+            "attempts": 2,
+            "checkedAt": "2026-04-05T06:07:08Z"
+          }
+        },
+        "11.0.0": {
+          "availability": {
+            "status": "Unknown",
+            "reason": "SourceAccessDenied",
+            "httpStatus": 403,
+            "checkedAt": "2026-04-05T06:07:08Z"
+          }
+        },
+        "12.0.0": {
+          "availability": {
+            "status": "Unknown",
+            "reason": "ProtocolError",
+            "httpStatus": 200,
+            "checkedAt": "2026-04-05T06:07:08Z"
+          }
+        },
+        "13.0.0": {}
+      }
+    }
+  }
+}

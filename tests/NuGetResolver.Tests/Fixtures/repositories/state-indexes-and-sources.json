@@ -1,0 +1,67 @@
+{
+  "snapshotId": "state-indexes-and-sources",
+  "sourcePriority": "ExplicitPriority",
+  "sources": [
+    {
+      "name": "nuget.org",
+      "url": "https://api.nuget.org/v3/index.json"
+    },
+    {
+      "name": "internal",
+      "url": "https://feeds.example.com/internal/v3/index.json",
+      "state": {
+        "unavailable": "SourceAccessDenied",
+        "detail": "service index"
+      }
+    },
+    {
+      "name": "mirror",
+      "url": "https://feeds.example.com/mirror/v3/index.json"
+    }
+  ],
+  "packages": {
+    "PackageA": {
+      "nuget.org": {
+        "versions": [
+          "1.0.0",
+          "2.0.0"
+        ],
+        "updatedAt": "2026-02-03T04:05:06Z",
+        "2.0.0": {}
+      },
+      "mirror": {
+        "versions": [
+          "2.0.0"
+        ],
+        "2.0.0": {
+          "availability": "Unavailable"
+        }
+      }
+    },
+    "PackageB": {
+      "allowedSources": [
+        "mirror"
+      ],
+      "mirror": {
+        "versions": [
+          "1.0.0"
+        ],
+        "completeness": "Incomplete",
+        "completenessReason": "TemporaryFailure"
+      }
+    },
+    "PackageC": {
+      "nuget.org": {
+        "versions": []
+      }
+    },
+    "PackageD": {
+      "internal": {
+        "versions": [
+          "3.0.0"
+        ],
+        "3.0.0": {}
+      }
+    }
+  }
+}

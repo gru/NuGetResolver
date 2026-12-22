@@ -1,0 +1,48 @@
+{
+  "snapshotId": "state-assets",
+  "sources": [
+    {
+      "name": "nuget.org",
+      "url": "https://api.nuget.org/v3/index.json"
+    }
+  ],
+  "packages": {
+    "Assets": {
+      "nuget.org": {
+        "versions": [
+          "1.0.0",
+          "2.0.0",
+          "3.0.0",
+          "4.0.0",
+          "5.0.0"
+        ],
+        "1.0.0": {
+          "assets": {
+            "lib": [
+              "net6.0",
+              "net8.0"
+            ],
+            "ref": [
+              "net8.0"
+            ]
+          }
+        },
+        "2.0.0": {
+          "assets": {}
+        },
+        "3.0.0": {
+          "assets": "NotCollected"
+        },
+        "4.0.0": {
+          "assets": {
+            "build": [
+              "net8.0"
+            ],
+            "runtimes": []
+          }
+        },
+        "5.0.0": {}
+      }
+    }
+  }
+}

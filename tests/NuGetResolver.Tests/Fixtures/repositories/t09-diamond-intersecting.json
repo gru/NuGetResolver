@@ -1,0 +1,11 @@
+{
+  "snapshotId": "t09-diamond",
+  "defaultAssets": { "lib": ["net8.0"] },
+  "sources": [ { "name": "nuget.org", "url": "https://api.nuget.org/v3/index.json" } ],
+  "packages": {
+    "PackageA": { "nuget.org": { "versions": ["1.0.0"], "1.0.0": { "groups": { "net8.0": { "PackageB": "[1.0.0,)", "PackageC": "[1.0.0,)" } } } } },
+    "PackageB": { "nuget.org": { "versions": ["1.0.0"], "1.0.0": { "groups": { "net8.0": { "PackageD": "[1.0.0,)" } } } } },
+    "PackageC": { "nuget.org": { "versions": ["1.0.0"], "1.0.0": { "groups": { "net8.0": { "PackageD": "[2.0.0,)" } } } } },
+    "PackageD": { "nuget.org": { "versions": ["1.0.0", "2.0.0"], "1.0.0": {}, "2.0.0": {} } }
+  }
+}

@@ -1,0 +1,1 @@
+{"snapshotId":"t01-root","defaultAssets":{"lib":["net8.0"]},"sources":[{"name":"nuget.org","url":"https://api.nuget.org/v3/index.json"}],"packages":{"A":{"nuget.org":{"versions":["1.0.0","2.9.0","2.10.0"],"1.0.0":{},"2.9.0":{},"2.10.0":{}}}}}

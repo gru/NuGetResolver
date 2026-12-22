@@ -1,0 +1,31 @@
+{
+  "snapshotId": "state-sources-unordered",
+  "sourcePriority": "Unordered",
+  "accessContext": "user:alice",
+  "sources": [
+    {
+      "name": "Microsoft Visual Studio Offline Packages",
+      "url": "http://localhost:5080/v3/index.json"
+    },
+    {
+      "name": "nuget.org",
+      "url": "https://api.nuget.org/v3/index.json"
+    }
+  ],
+  "packages": {
+    "PackageA": {
+      "Microsoft Visual Studio Offline Packages": {
+        "versions": [
+          "1.0.0"
+        ],
+        "1.0.0": {}
+      },
+      "nuget.org": {
+        "versions": [
+          "1.0.0"
+        ],
+        "1.0.0": {}
+      }
+    }
+  }
+}

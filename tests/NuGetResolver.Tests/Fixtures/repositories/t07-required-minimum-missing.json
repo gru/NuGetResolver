@@ -1,0 +1,1 @@
+{"snapshotId":"t07-minimum-missing","defaultAssets":{"lib":["net8.0"]},"sources":[{"name":"nuget.org","url":"https://api.nuget.org/v3/index.json"}],"packages":{"A":{"nuget.org":{"versions":["1.0.0"],"1.0.0":{"groups":{"net8.0":{"C":"[2.0.0,)"}}}}},"C":{"nuget.org":{"versions":["2.0.0","2.11.0"],"2.0.0":{},"2.11.0":{}}}}}
