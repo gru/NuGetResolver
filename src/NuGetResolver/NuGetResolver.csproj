@@ -7,9 +7,15 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!-- Пакетных зависимостей нет: исходники NuGet.Versioning и NuGet.Frameworks 7.9.1 лежат в Vendored/ и компилируются
+       в эту сборку (AGENTS.md, «Vendored»). Их .resx встроены под исходными именами — те, что заданы в *.Designer.cs. -->
   <ItemGroup>
-    <PackageReference Include="NuGet.Frameworks" Version="7.9.1" />
-    <PackageReference Include="NuGet.Versioning" Version="7.9.1" />
+    <EmbeddedResource Update="Vendored\NuGet.Versioning\Resources.resx">
+      <LogicalName>NuGet.Versioning.Resources.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Vendored\NuGet.Frameworks\Strings.resx">
+      <LogicalName>NuGet.Frameworks.Strings.resources</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
 </Project>

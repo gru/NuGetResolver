@@ -1,4 +1,6 @@
 using System.Reflection;
+using NuGet.Frameworks;
+using NuGet.Versioning;
 using NuGetResolver.Domain;
 using Xunit;
 
@@ -19,9 +21,9 @@ public sealed class DomainBoundaryTests
 {
     private const string DomainNamespace = "NuGetResolver.Domain";
 
-    // Зависимости приложения: только BCL и два пакета NuGet, разрешённые ТЗ §8 и AGENTS.md. Всё остальное —
-    // DI-контейнер, Newtonsoft.Json, NuGet.Protocol и т. п. — требует осознанного изменения этого перечня.
-    private static readonly string[] AllowedPackageReferences = ["NuGet.Versioning", "NuGet.Frameworks"];
+    // Зависимости приложения: только BCL. Исходники NuGet.Versioning и NuGet.Frameworks (ТЗ §8) лежат в Vendored/
+    // и компилируются в сборку приложения — пакетных ссылок нет. Всё стороннее — DI-контейнер, Newtonsoft.Json,
+    // NuGet.Protocol и т. п. — требует осознанного изменения этого правила.
 
     [Fact]
     public void Domain_types_do_not_reference_json_or_any_io()
@@ -91,24 +93,22 @@ public sealed class DomainBoundaryTests
     }
 
     [Fact]
-    public void Domain_dependencies_are_only_BCL_and_the_two_NuGet_packages()
+    public void Domain_dependencies_are_only_BCL()
     {
-        var references = typeof(PackageId).Assembly.GetReferencedAssemblies()
-            .Select(static a => a.Name!)
-            .ToArray();
-
-        Assert.Contains("NuGet.Versioning", references);
-        Assert.Contains("NuGet.Frameworks", references);
+        var assembly = typeof(PackageId).Assembly;
 
         // System.Text.Json в ссылках сборки не запрещается: сборка у приложения одна (ТЗ §8 — ровно два .csproj),
         // и её законно использует Configuration — единственное место, знающее формат ввода. Границу Domain по JSON
         // держат тесты выше — по типам и телам методов Domain, а не по ссылкам всей сборки.
-        var thirdParty = references
-            .Where(static name => !IsBclAssembly(name))
-            .Except(AllowedPackageReferences, StringComparer.Ordinal)
+        var thirdParty = assembly.GetReferencedAssemblies()
+            .Where(static reference => !IsBclAssembly(reference.Name!))
             .ToArray();
 
         Assert.Empty(thirdParty);
+
+        // NuGet.Versioning и NuGet.Frameworks не приходят пакетом: их типы объявлены в самой сборке приложения.
+        Assert.Same(assembly, typeof(NuGetVersion).Assembly);
+        Assert.Same(assembly, typeof(NuGetFramework).Assembly);
     }
 
     [Fact]
