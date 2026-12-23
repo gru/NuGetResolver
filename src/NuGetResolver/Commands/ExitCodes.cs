@@ -29,7 +29,10 @@ public static class ExitCodes
     /// <summary><see cref="SearchStatus.InvalidInput"/>: неверная команда, опция или файл требований.</summary>
     public const int InvalidInput = 5;
 
-    /// <summary><see cref="SearchStatus.CollectionFailed"/>: источник недоступен, сбор остановлен по пределу, кеш непригоден.</summary>
+    /// <summary>
+    /// <see cref="SearchStatus.CollectionFailed"/>: источник недоступен, сбор остановлен по пределу, кеш непригоден —
+    /// а для <c>cache verify</c> ещё и повреждённые файлы в открывшемся кеше.
+    /// </summary>
     public const int CollectionFailed = 6;
 
     /// <summary><see cref="SearchStatus.ValidationFailed"/>: стандартный restore не подтвердил решение (команда <c>validate</c>).</summary>

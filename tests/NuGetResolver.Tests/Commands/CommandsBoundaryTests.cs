@@ -9,8 +9,8 @@ namespace NuGetResolver.Tests.Commands;
 /// Границы CLI (задача 7; ТЗ §8, §12: «resolve без --refresh никогда не обращается к feeds»): в <c>Commands</c> нет
 /// ни <see cref="HttpClient"/> (транспорт один — <c>HttpClientTransport</c> слоя данных), ни сертификатных callback'ов;
 /// настоящий транспорт создаёт только <see cref="RunnerEnvironment"/> по умолчанию, о транспорте его спрашивает
-/// только фаза сбора <c>CollectCommand</c> — путь <c>resolve --offline</c> не касается сети структурно, а не только
-/// поведением (T20).
+/// только фаза сбора <c>CollectCommand</c> — пути <c>resolve --offline</c> и <c>cache verify</c> не касаются сети
+/// структурно, а не только поведением (T20).
 /// </summary>
 public sealed class CommandsBoundaryTests
 {
@@ -62,11 +62,11 @@ public sealed class CommandsBoundaryTests
     }
 
     [Fact]
-    public void The_offline_resolve_path_creates_no_transport_and_sends_nothing()
+    public void The_offline_paths_create_no_transport_and_send_nothing()
     {
         var byType = ReferencesByType();
 
-        foreach (var name in new[] { Commands + ".Runner", Commands + ".ResolveCommand" })
+        foreach (var name in new[] { Commands + ".Runner", Commands + ".ResolveCommand", Commands + ".CacheVerifyCommand" })
         {
             Assert.DoesNotContain(byType[name], static reference =>
                 reference.Contains("CreateTransport", StringComparison.Ordinal)

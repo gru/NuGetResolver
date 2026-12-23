@@ -24,7 +24,8 @@ internal static class CollectCommand
     /// </returns>
     internal static async Task<int> RunAsync(CommandLineInvocation command, CliContext context, CancellationToken cancellationToken)
     {
-        var requirements = RequirementsLoader.Load(command.RequirementsPath, command.Options.Strategy, context.Log);
+        // Файл требований здесь обязателен: null бывает только у cache verify без файла.
+        var requirements = RequirementsLoader.Load(command.RequirementsPath!, command.Options.Strategy, context.Log);
         if (requirements is null)
         {
             return ExitCodes.InvalidInput;

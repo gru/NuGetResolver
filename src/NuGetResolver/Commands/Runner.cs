@@ -76,9 +76,13 @@ public static class Runner
                     }
 
                     var context = new CliContext(environment, log);
-                    return invocation.Command == CliCommand.Collect
-                        ? await CollectCommand.RunAsync(invocation, context, cancellationToken)
-                        : await ResolveCommand.RunAsync(invocation, context, cancellationToken);
+                    return invocation.Command switch
+                    {
+                        CliCommand.Collect => await CollectCommand.RunAsync(invocation, context, cancellationToken),
+                        // Осмотр кеша синхронный: ни сбора, ни ожиданий — только чтение кеша и поиск по нему.
+                        CliCommand.Cache => CacheVerifyCommand.Run(invocation, context, cancellationToken),
+                        _ => await ResolveCommand.RunAsync(invocation, context, cancellationToken),
+                    };
 
                 default:
                     return ExitCodes.UnexpectedError;

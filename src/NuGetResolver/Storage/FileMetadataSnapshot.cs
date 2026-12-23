@@ -58,6 +58,7 @@ public sealed class FileMetadataSnapshot : IMetadataSnapshot
         _metadata = data.Metadata;
         _availability = data.Availability;
         _notChecked = DownloadAvailability.NotChecked(data.AccessContext);
+        Packages = CacheEnumeration.Build(data, _notChecked);
     }
 
     /// <inheritdoc />
@@ -72,6 +73,13 @@ public sealed class FileMetadataSnapshot : IMetadataSnapshot
 
     /// <inheritdoc />
     public IReadOnlyList<PackageSource> Sources => _sources;
+
+    /// <summary>
+    /// Перечисление кеша — всё, что snapshot прочитал: по одному <see cref="CachedPackage"/> на пару «источник + ID»
+    /// (с индексом или с хоть одной записью), источники в порядке <see cref="SourcePriority"/>, затем ID; версии
+    /// пакета — по возрастанию. Доступность каждой версии — тот же ответ, что <see cref="GetAvailability"/>.
+    /// </summary>
+    public IReadOnlyList<CachedPackage> Packages { get; }
 
     /// <inheritdoc />
     public SourcePriorityPolicy SourcePriority { get; }

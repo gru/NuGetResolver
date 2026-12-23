@@ -45,6 +45,9 @@ public sealed class CommandLineParserTests
     [InlineData("collect --help")]
     [InlineData("collect requirements.json -h")]
     [InlineData("resolve requirements.json --offline --help")]
+    [InlineData("cache --help")]
+    [InlineData("cache -h")]
+    [InlineData("cache verify requirements.json -h")]
     public void Help_is_requested_by_three_spellings_anywhere(string arguments) =>
         Assert.IsType<CommandLineHelp>(CommandLineParser.Parse(Arguments(arguments), NoEnvironment));
 
@@ -66,7 +69,10 @@ public sealed class CommandLineParserTests
     [InlineData("collect requirements.json --")]
     [InlineData("collect requirements.json another.json")]
     [InlineData("validate requirements.json")]
-    [InlineData("cache verify")]
+    [InlineData("cache")]
+    [InlineData("cache foo")]
+    [InlineData("cache verify --output x.props")]
+    [InlineData("cache verify requirements.json another.json")]
     public void An_unknown_command_or_option_a_missing_or_repeated_file_is_a_usage_error(string arguments)
     {
         var error = Error(Arguments(arguments));
@@ -76,11 +82,8 @@ public sealed class CommandLineParserTests
     }
 
     [Fact]
-    public void Commands_that_are_not_built_yet_name_their_task_so_the_user_is_not_lost()
-    {
+    public void A_command_that_is_not_built_yet_names_its_task_so_the_user_is_not_lost() =>
         Assert.Contains(Error("validate", File).Errors, static message => message.Contains("задача 8", StringComparison.Ordinal));
-        Assert.Contains(Error("cache", "verify").Errors, static message => message.Contains("задача 9", StringComparison.Ordinal));
-    }
 
     // ---- Формы опций ----
 
@@ -208,6 +211,8 @@ public sealed class CommandLineParserTests
     [Theory]
     [InlineData("resolve requirements.json --offline --refresh")]
     [InlineData("collect requirements.json --offline")]
+    [InlineData("cache verify requirements.json --offline")]
+    [InlineData("cache verify --refresh")]
     public void The_modes_are_exclusive_and_belong_to_resolve(string arguments)
     {
         var error = Error(Arguments(arguments));
@@ -229,11 +234,78 @@ public sealed class CommandLineParserTests
     [InlineData("resolve requirements.json --offline --request-timeout 30s")]
     [InlineData("resolve requirements.json --offline --parallelism 4")]
     [InlineData("resolve requirements.json --offline --overall-timeout 10m")]
+    [InlineData("cache verify --output x.props")]
+    [InlineData("cache verify requirements.json --report x.json")]
+    [InlineData("cache verify --source a=https://a.example/v3/index.json")]
+    [InlineData("cache verify --auth a")]
+    [InlineData("cache verify --username u")]
+    [InlineData("cache verify --password p")]
+    [InlineData("cache verify --max-attempts 3")]
+    [InlineData("cache verify --request-timeout 30s")]
+    [InlineData("cache verify --parallelism 4")]
+    [InlineData("cache verify --overall-timeout 10m")]
     public void An_option_of_the_other_mode_is_a_usage_error_not_a_silently_ignored_one(string arguments)
     {
         var error = Error(Arguments(arguments));
 
         Assert.Contains(error.Errors, static message => message.Contains("действует только", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_option_errors_name_where_the_option_does_apply()
+    {
+        Assert.Contains(Error("collect", File, "--strategy", "latest").Errors, static message => message.Contains("только в resolve и cache verify", StringComparison.Ordinal));
+        Assert.Contains(Error("cache", "verify", "--output", "x.props").Errors, static message => message.Contains("только в resolve.", StringComparison.Ordinal));
+        Assert.Contains(Error("cache", "verify", "--source", "a=https://a.example").Errors, static message => message.Contains("только в collect и resolve --refresh", StringComparison.Ordinal));
+    }
+
+    // ---- cache verify: подкоманда, необязательный файл, общие опции и опции поиска ----
+
+    [Fact]
+    public void Cache_verify_needs_its_verb_and_takes_the_requirements_file_optionally()
+    {
+        var inspect = Ok("cache", "verify");
+        var withFile = Ok("cache", "verify", "dir/requirements.json", "--cache", "cache", "--access-context", "user:alice", "--availability-ttl", "1h", "--strategy", "latest", "--max-states", "500", "--time-limit", "90s");
+
+        Assert.Equal(CliCommand.Cache, inspect.Command);
+        Assert.Null(inspect.RequirementsPath);
+        Assert.Null(inspect.Mode);
+        Assert.False(inspect.ModeImplicit);
+
+        Assert.Equal(CliCommand.Cache, withFile.Command);
+        Assert.Equal(Path.GetFullPath("dir/requirements.json"), withFile.RequirementsPath);
+        Assert.Equal(Path.GetFullPath("cache"), withFile.Options.CachePath);
+        Assert.Equal(AccessContext.Create("user:alice"), withFile.Options.AccessContext);
+        Assert.Equal(TimeSpan.FromHours(1), withFile.Options.AvailabilityTtl);
+        Assert.Equal(OptimizationStrategy.Latest, withFile.Options.Strategy);
+        Assert.Equal(500, withFile.Options.MaxStates);
+        Assert.Equal(TimeSpan.FromSeconds(90), withFile.Options.TimeLimit);
+    }
+
+    [Theory]
+    [InlineData("cache", "Не указана подкоманда cache")]
+    [InlineData("cache bogus", "Неизвестная подкоманда «bogus»")]
+    [InlineData("cache verify one.json two.json", "Лишний аргумент")]
+    public void Cache_without_verify_or_with_an_extra_positional_argument_is_a_usage_error(string arguments, string expected)
+    {
+        var error = Error(Arguments(arguments));
+
+        Assert.Contains(error.Errors, message => message.Contains(expected, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Cache_verify_reads_the_access_context_but_never_the_credentials()
+    {
+        var environment = Environment(
+            (CommandLineParser.UsernameVariable, "u"),
+            (CommandLineParser.PasswordVariable, "p"),
+            (CommandLineParser.AccessContextVariable, "user:alice"));
+
+        var options = Assert.IsType<CommandLineInvocation>(CommandLineParser.Parse(["cache", "verify"], environment)).Options;
+
+        Assert.Null(options.Credentials);
+        Assert.Equal(AccessContext.Create("user:alice"), options.AccessContext);
+        Assert.Equal(AccessContext.Anonymous, Ok("cache", "verify").Options.AccessContext);
     }
 
     [Fact]
@@ -647,6 +719,7 @@ public sealed class CommandLineParserTests
         Assert.Equal(Path.GetFullPath("dir/requirements.json"), invocation.RequirementsPath);
         Assert.Equal(CliCommand.Resolve, invocation.Command);
         Assert.Equal(CliCommand.Collect, Ok("collect", File).Command);
+        Assert.Equal(CliCommand.Cache, Ok("cache", "verify").Command);
     }
 
     // ---- Справка ----
@@ -654,7 +727,7 @@ public sealed class CommandLineParserTests
     [Fact]
     public void The_usage_names_every_command_option_status_and_variable()
     {
-        foreach (var option in new[] { "collect", "resolve", "--offline", "--refresh", "--cache", "--source", "--auth", "--username", "--password", "--access-context", "--availability-ttl", "--max-attempts", "--request-timeout", "--parallelism", "--overall-timeout", "--output", "--report", "--strategy", "--max-states", "--time-limit", "--help" })
+        foreach (var option in new[] { "collect", "resolve", "cache verify", "--offline", "--refresh", "--cache", "--source", "--auth", "--username", "--password", "--access-context", "--availability-ttl", "--max-attempts", "--request-timeout", "--parallelism", "--overall-timeout", "--output", "--report", "--strategy", "--max-states", "--time-limit", "--help" })
         {
             Assert.Contains(option, CommandLineParser.Usage, StringComparison.Ordinal);
         }

@@ -23,7 +23,8 @@ internal static class ResolveCommand
     internal static async Task<int> RunAsync(CommandLineInvocation command, CliContext context, CancellationToken cancellationToken)
     {
         var options = command.Options;
-        var requirements = RequirementsLoader.Load(command.RequirementsPath, options.Strategy, context.Log);
+        // Файл требований здесь обязателен: null бывает только у cache verify без файла.
+        var requirements = RequirementsLoader.Load(command.RequirementsPath!, options.Strategy, context.Log);
         if (requirements is null)
         {
             return ExitCodes.InvalidInput;
@@ -46,6 +47,16 @@ internal static class ResolveCommand
     }
 
     /// <summary>
+    /// Открывает snapshot кеша по политике опций — контекст доступа, срок актуальности и время окружения, — не создавая
+    /// транспорта: ни одного обращения к feeds. Этим же пользуется <c>cache verify</c> (задача 9).
+    /// </summary>
+    /// <exception cref="NuGetResolver.Storage.CacheException">Кеш не собран или повреждён.</exception>
+    internal static FileMetadataSnapshot OpenSnapshot(CliOptions options, CliContext context) =>
+        CacheStore.OpenSnapshot(
+            options.CachePath,
+            new SnapshotPolicy(options.AccessContext, options.AvailabilityTtl, context.Environment.Now(), SourcePriorityPolicy.ExplicitPriority));
+
+    /// <summary>
     /// Итоговый поиск по кешу — тот же в обоих режимах: snapshot открывается по политике опций (контекст доступа, срок
     /// актуальности) и ни одного запроса к feeds не делает. Отмена проверяется внутри поиска.
     /// </summary>
@@ -57,13 +68,27 @@ internal static class ResolveCommand
         CliContext context,
         CancellationToken cancellationToken)
     {
-        var policy = new SnapshotPolicy(options.AccessContext, options.AvailabilityTtl, context.Environment.Now(), SourcePriorityPolicy.ExplicitPriority);
-        var snapshot = CacheStore.OpenSnapshot(options.CachePath, policy);
+        var snapshot = OpenSnapshot(options, context);
         foreach (var file in snapshot.CorruptedFiles)
         {
             context.Log.Warning($"Повреждённый файл кеша {file}: следующий collect перечитает его.");
         }
 
+        return Search(options, requirements, context, snapshot, cancellationToken);
+    }
+
+    /// <summary>
+    /// Поиск по уже открытому snapshot: пределы — из опций (<c>--max-states</c>, <c>--time-limit</c>), часы предела
+    /// времени — окружения, вне Solver'а. Отмена проверяется внутри поиска.
+    /// </summary>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> отменён.</exception>
+    internal static OfflineResolution Search(
+        CliOptions options,
+        Requirements requirements,
+        CliContext context,
+        FileMetadataSnapshot snapshot,
+        CancellationToken cancellationToken)
+    {
         var searchOptions = new SearchOptions(options.MaxStates, options.TimeLimit, context.Environment.CreateElapsedClock());
         var result = new SearchResolver(snapshot, requirements.TargetFramework, requirements.Prerelease, searchOptions)
             .Search(requirements, cancellationToken);
@@ -213,7 +238,7 @@ internal static class ResolveCommand
         _ => [],
     };
 
-    private static string Strategy(OptimizationStrategy strategy) => strategy == OptimizationStrategy.Latest ? "latest" : "minimal";
+    internal static string Strategy(OptimizationStrategy strategy) => strategy == OptimizationStrategy.Latest ? "latest" : "minimal";
 
     private static string Describe(CatalogEntry entry) => entry switch
     {

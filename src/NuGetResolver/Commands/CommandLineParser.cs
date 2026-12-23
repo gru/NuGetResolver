@@ -14,6 +14,9 @@ public enum CliCommand
 
     /// <summary>Найти центральные версии по кешу и записать <c>Directory.Packages.props</c>.</summary>
     Resolve = 1,
+
+    /// <summary>Осмотреть кеш без сети (<c>cache verify</c>): целостность, содержимое, недостающее для требований.</summary>
+    Cache = 2,
 }
 
 /// <summary>Режим <c>resolve</c>: только локальный кеш либо сбор данных с последующим чтением кеша.</summary>
@@ -37,13 +40,13 @@ public sealed record CommandLineError(IReadOnlyList<string> Errors) : CommandLin
 
 /// <summary>Готовый вызов команды.</summary>
 /// <param name="Command">Команда.</param>
-/// <param name="RequirementsPath">Файл требований — полный путь.</param>
-/// <param name="Mode">Режим <c>resolve</c>; для <c>collect</c> — <see langword="null"/>.</param>
+/// <param name="RequirementsPath">Файл требований — полный путь; <see langword="null"/> только у <c>cache verify</c> без файла.</param>
+/// <param name="Mode">Режим <c>resolve</c>; для остальных команд — <see langword="null"/>.</param>
 /// <param name="ModeImplicit">Режим не указан и взят <see cref="ResolveMode.Offline"/> — команда печатает подсказку.</param>
 /// <param name="Options">Опции с заполненными значениями по умолчанию.</param>
 public sealed record CommandLineInvocation(
     CliCommand Command,
-    string RequirementsPath,
+    string? RequirementsPath,
     ResolveMode? Mode,
     bool ModeImplicit,
     CliOptions Options) : CommandLine;
@@ -141,10 +144,15 @@ public static class CommandLineParser
 
     private const string ResolveHint = "resolve";
 
-    // Опции, действующие только в сетевых командах; действующие только в resolve; многократные.
+    private const string SearchHint = "resolve и cache verify";
+
+    // Опции, действующие только в сетевых командах; настройки поиска — общие для resolve и cache verify; действующие
+    // только в resolve; многократные.
     private static readonly string[] NetworkOptions = ["source", "auth", "username", "password", "max-attempts", "request-timeout", "parallelism", "overall-timeout"];
 
-    private static readonly string[] ResolveOptions = ["output", "report", "strategy", "max-states", "time-limit"];
+    private static readonly string[] SearchOptionNames = ["strategy", "max-states", "time-limit"];
+
+    private static readonly string[] OutputOptionNames = ["output", "report"];
 
     private static readonly string[] SharedOptions = ["cache", "access-context", "availability-ttl"];
 
@@ -155,13 +163,17 @@ public static class CommandLineParser
 
         Использование:
           nuget-resolver collect  <requirements.json> [опции сбора]
-          nuget-resolver resolve  <requirements.json> [--offline | --refresh] [опции resolve] [опции сбора]
+          nuget-resolver resolve  <requirements.json> [--offline | --refresh] [опции поиска] [опции resolve] [опции сбора]
+          nuget-resolver cache verify [<requirements.json>] [опции поиска]
 
         Команды:
           collect   Получить или обновить в кеше метаданные пакетов и проверки скачиваемости.
           resolve   Найти центральные версии по кешу и записать Directory.Packages.props.
                     --offline  только локальный кеш, без обращений к feeds (по умолчанию, с подсказкой);
                     --refresh  сначала collect, затем то же, что --offline, с теми же опциями.
+          cache     Осмотреть кеш без сети; ничего не переписывает и не обращается к feeds.
+                    verify     схема, источники, пакеты и версии, доступность, повреждённые файлы; с файлом
+                               требований — ещё статус поиска и список недостающего.
           Результат resolve не проверен стандартным NuGet: проверка restore — отдельная команда validate.
 
         Общие опции:
@@ -184,21 +196,25 @@ public static class CommandLineParser
           --parallelism 4             Предел одновременных HTTP-запросов.
           --overall-timeout 10m       Предел времени всего сбора.
 
-        Опции resolve:
-          --output <props>            Файл результата (по умолчанию ./Directory.Packages.props). Пишется только
-                                      когда решение найдено; иначе существующий файл не тронут.
-          --report <json>             Машиночитаемый отчёт; пишется и при отсутствии решения.
+        Опции поиска (resolve и cache verify):
           --strategy minimal|latest   Стратегия оптимизации — перекрывает requirements.json.
           --max-states 20000          Предел состояний поиска.
           --time-limit 60s            Предел времени итогового поиска (сбор ограничен --overall-timeout).
 
+        Опции resolve:
+          --output <props>            Файл результата (по умолчанию ./Directory.Packages.props). Пишется только
+                                      когда решение найдено; иначе существующий файл не тронут.
+          --report <json>             Машиночитаемый отчёт; пишется и при отсутствии решения.
+
         Время задаётся числом с единицей: 30s, 10m, 24h.
 
         Коды выхода:
-          0 Optimal (для collect: все источники доступны)   1 Feasible       2 Unsatisfiable
-          3 IncompleteMetadata                              4 SearchLimitReached
-          5 InvalidInput                                    6 CollectionFailed
-          7 ValidationFailed                                8 непредвиденная ошибка
+          0 Optimal (для collect: все источники доступны; для cache verify: кеш цел и недостающего нет)
+          1 Feasible                                       2 Unsatisfiable
+          3 IncompleteMetadata (для cache verify: с файлом требований данные неполны)
+          4 SearchLimitReached                             5 InvalidInput
+          6 CollectionFailed (для cache verify: повреждённые файлы или другая схема кеша)
+          7 ValidationFailed                               8 непредвиденная ошибка
           130 отмена (Ctrl-C)
         """;
 
@@ -222,28 +238,50 @@ public static class CommandLineParser
 
         if (args.Count == 0)
         {
-            return new CommandLineError(["Команда не указана: ожидается collect или resolve."]);
+            return new CommandLineError(["Команда не указана: ожидается collect, resolve или cache verify."]);
         }
 
         switch (args[0])
         {
             case null or "":
-                return new CommandLineError(["Команда не указана: ожидается collect или resolve."]);
+                return new CommandLineError(["Команда не указана: ожидается collect, resolve или cache verify."]);
             case "-h" or "--help" or "help":
                 return new CommandLineHelp();
-            case "collect" or "resolve":
+            case "collect" or "resolve" or "cache":
                 break;
-            case "cache":
-                return new CommandLineError(["Команда «cache verify» пока не реализована (задача 9)."]);
             case "validate":
                 return new CommandLineError(["Команда «validate» пока не реализована (задача 8)."]);
             case var first when first.StartsWith('-'):
-                return new CommandLineError([$"Первой идёт команда (collect или resolve), затем опции; получена опция «{first}»."]);
+                return new CommandLineError([$"Первой идёт команда (collect, resolve или cache verify), затем опции; получена опция «{first}»."]);
             case var first:
                 return new CommandLineError([$"Неизвестная команда «{first}»."]);
         }
 
-        var command = args[0] == "collect" ? CliCommand.Collect : CliCommand.Resolve;
+        var command = args[0] switch
+        {
+            "collect" => CliCommand.Collect,
+            "cache" => CliCommand.Cache,
+            _ => CliCommand.Resolve,
+        };
+
+        // У cache единственная подкоманда — verify; аргументы команды идут после неё.
+        var firstArgument = 1;
+        if (command == CliCommand.Cache)
+        {
+            switch (args.Count > 1 ? args[1] : null)
+            {
+                case "-h" or "--help":
+                    return new CommandLineHelp();
+                case "verify":
+                    firstArgument = 2;
+                    break;
+                case null or "":
+                    return new CommandLineError(["Не указана подкоманда cache: ожидается cache verify."]);
+                case var verb:
+                    return new CommandLineError([$"Неизвестная подкоманда «{verb}» у cache: ожидается cache verify."]);
+            }
+        }
+
         var errors = new List<string>();
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
         var sources = new List<string>();
@@ -252,7 +290,7 @@ public static class CommandLineParser
         var hasRequirements = false;
         string? requirementsPath = null;
 
-        for (var index = 1; index < args.Count; index++)
+        for (var index = firstArgument; index < args.Count; index++)
         {
             var token = args[index];
             if (token is null)
@@ -319,7 +357,7 @@ public static class CommandLineParser
             var mode = ModeOf(modes);
             if (!Applies(name, command, mode))
             {
-                errors.Add(NotApplicable(name, IsNetworkOption(name) ? CollectHint : ResolveHint));
+                errors.Add(NotApplicable(name, HintOf(name)));
                 continue;
             }
 
@@ -354,7 +392,8 @@ public static class CommandLineParser
             }
         }
 
-        if (!hasRequirements)
+        // Файл требований обязателен везде, кроме cache verify без файла — чистого осмотра кеша.
+        if (!hasRequirements && command != CliCommand.Cache)
         {
             errors.Add("Не указан файл требований (requirements.json).");
         }
@@ -556,7 +595,12 @@ public static class CommandLineParser
             TimeLimit = timeLimit!.Value,
         };
 
-        return new CommandLineInvocation(command, Path.GetFullPath(requirementsPath!), command == CliCommand.Resolve ? modeOf : null, command == CliCommand.Resolve && modes.Count == 0, options);
+        return new CommandLineInvocation(
+            command,
+            requirementsPath is null ? null : Path.GetFullPath(requirementsPath),
+            command == CliCommand.Resolve ? modeOf : null,
+            command == CliCommand.Resolve && modes.Count == 0,
+            options);
 
         // ---- Помощники разбора ----
 
@@ -717,17 +761,28 @@ public static class CommandLineParser
     private static ResolveMode ModeOf(List<string> modes) => modes.Contains("refresh") ? ResolveMode.Refresh : ResolveMode.Offline;
 
     private static bool IsKnown(string name) =>
-        SharedOptions.Contains(name, StringComparer.Ordinal) || NetworkOptions.Contains(name, StringComparer.Ordinal) || ResolveOptions.Contains(name, StringComparer.Ordinal);
+        SharedOptions.Contains(name, StringComparer.Ordinal)
+        || NetworkOptions.Contains(name, StringComparer.Ordinal)
+        || SearchOptionNames.Contains(name, StringComparer.Ordinal)
+        || OutputOptionNames.Contains(name, StringComparer.Ordinal);
 
     private static bool IsNetworkOption(string name) => NetworkOptions.Contains(name, StringComparer.Ordinal);
 
     private static bool IsMultiValued(string name) => name is "source" or "auth";
 
-    // Общие опции действуют везде, сетевые — в collect и resolve --refresh, опции resolve — в обоих его режимах.
+    // Общие опции действуют везде, настройки поиска — в resolve и cache verify, опции вывода — только в resolve,
+    // сетевые — в collect и resolve --refresh.
     private static bool Applies(string name, CliCommand command, ResolveMode mode) =>
         SharedOptions.Contains(name, StringComparer.Ordinal)
-        || (command == CliCommand.Resolve && ResolveOptions.Contains(name, StringComparer.Ordinal))
+        || ((command == CliCommand.Resolve || command == CliCommand.Cache) && SearchOptionNames.Contains(name, StringComparer.Ordinal))
+        || (command == CliCommand.Resolve && OutputOptionNames.Contains(name, StringComparer.Ordinal))
         || ((command == CliCommand.Collect || mode == ResolveMode.Refresh) && IsNetworkOption(name));
+
+    // Где действует опция не своего режима — для сообщения об ошибке.
+    private static string HintOf(string name) =>
+        IsNetworkOption(name) ? CollectHint
+        : SearchOptionNames.Contains(name, StringComparer.Ordinal) ? SearchHint
+        : ResolveHint;
 
     private static string NotApplicable(string name, string where) => $"Опция --{name} действует только в {where}.";
 
