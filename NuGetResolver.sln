@@ -11,6 +11,12 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{979DF9D6
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuGetResolver.Tests", "tests\NuGetResolver.Tests\NuGetResolver.Tests.csproj", "{B0A93762-F91A-4228-9862-41DAF2D90180}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{057A1D41-4A8D-4B6F-AEB3-05B16C6C0998}"
+	ProjectSection(SolutionItems) = preProject
+		nuget-resolver-spec.md = nuget-resolver-spec.md
+		README.md = README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
