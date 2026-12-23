@@ -1,0 +1,12 @@
+{
+  "targetFramework": "net8.0",
+  "optimization": "minimal",
+  "allowPrerelease": false,
+  "packages": {
+    "Serilog": "[4.0.0,)",
+    "Serilog.Sinks.Console": "[6.0.0,)"
+  },
+  "constraints": {
+    "Serilog": "[4.0.0,)"
+  }
+}

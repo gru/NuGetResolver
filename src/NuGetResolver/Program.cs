@@ -1,12 +1,29 @@
+using NuGetResolver.Commands;
+
 namespace NuGetResolver;
 
-// Временная точка входа каркаса: печатает имя инструмента и подсказку. Полноценный CLI — задача 7.
+/// <summary>
+/// Точка входа (задача 7) — единственное место, где обрабатывается Ctrl-C. Первое нажатие отменяет токен команды:
+/// ожидания повторов прерываются, уже записанный кеш остаётся целым, процесс завершается сам с кодом 130. Второе
+/// нажатие оставляется среде и завершает процесс принудительно.
+/// </summary>
 internal static class Program
 {
-    private static int Main()
+    private static async Task<int> Main(string[] args)
     {
-        Console.WriteLine("nuget-resolver");
-        Console.WriteLine("Hint: the CLI (collect, resolve, cache, validate) is not implemented yet.");
-        return 0;
+        using var cancellation = new CancellationTokenSource();
+        var cancelRequested = 0;
+        Console.CancelKeyPress += (_, eventArgs) =>
+        {
+            if (Interlocked.Exchange(ref cancelRequested, 1) != 0)
+            {
+                return;
+            }
+
+            eventArgs.Cancel = true;
+            cancellation.Cancel();
+        };
+
+        return await Runner.Run(args, cancellation.Token, Console.Out, Console.Error);
     }
 }
