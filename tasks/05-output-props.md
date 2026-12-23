@@ -14,10 +14,10 @@
 
 `src/NuGetResolver/Output/PropsWriter.cs`, namespace `NuGetResolver.Output` — единственный namespace папки, под-namespace'ы запрещены (`NamespaceLayoutTests`). Файл `.gitkeep` в папке удалить.
 
-- `static string Render(IReadOnlyList<CatalogEntry> catalog)` — XML по образцу §5: объявление `<?xml version="1.0" encoding="utf-8"?>`, `Project`, `PropertyGroup` с `ManagePackageVersionsCentrally` и `CentralPackageTransitivePinningEnabled` в `true`, один `ItemGroup` с записями `PackageVersion Include="…" Version="…"`.
+- `static string Render(IReadOnlyList<CatalogEntry> catalog)` — XML по образцу §5, без объявления XML: `Project`, `PropertyGroup` с `ManagePackageVersionsCentrally` и `CentralPackageTransitivePinningEnabled` в `true`, затем два `ItemGroup` с записями `PackageVersion Include="…" Version="…"`: первый, `Label="Pins"`, — дополнительные pins, второй, без атрибутов, — roots; внутри каждой группы сортировка по ID, группа без записей не пишется (решение владельца, 23.12.2026).
 - `static void WriteAtomically(string path, string xml)` — временный файл в том же каталоге и переименование с заменой; при любой ошибке существующий файл остаётся нетронутым.
 - Формат: UTF-8 без BOM, переводы строки CRLF, отступы в два пробела, атрибуты `Include` и `Version` через `XElement` (корректное экранирование), без комментариев и без итогового пробела.
-- Ровно одна запись на ID. Root выводится в написании секции `packages`, pin — в написании индекса пакета; версия — `ToNormalizedString()`; порядок — `Comparer<PackageId>.Default`. Обычные транзитивные пакеты в каталог не попадают: в `SearchResult.Catalog` их и нет.
+- Ровно одна запись на ID. Root выводится в написании секции `packages`, pin — в написании индекса пакета; версия — `ToNormalizedString()`; порядок внутри группы — `Comparer<PackageId>.Default`. Обычные транзитивные пакеты в каталог не попадают: в `SearchResult.Catalog` их и нет.
 - Зависимости — только от типов результата Solver'а. Без JSON, без сети, без консоли; единственный I/O — запись файла.
 
 ## Тесты
