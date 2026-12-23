@@ -61,6 +61,9 @@ public enum AvailabilityReason
 
     /// <summary>Результат относится к другому контексту доступа.</summary>
     AccessContextMismatch = 10,
+
+    /// <summary>Запись кеша повреждена: результат проверки неизвестен и требует повторной проверки (ТЗ §9.3).</summary>
+    Corrupted = 11,
 }
 
 /// <summary>

@@ -32,7 +32,7 @@ public sealed class AvailabilityTests
     [Fact]
     public void Availability_reason_names_are_exact()
         => Assert.Equal(
-            ["Confirmed", "Forbidden", "NotFound", "Gone", "AuthenticationFailed", "SourceAccessDenied", "TemporaryFailure", "ProtocolError", "NotChecked", "Expired", "AccessContextMismatch"],
+            ["Confirmed", "Forbidden", "NotFound", "Gone", "AuthenticationFailed", "SourceAccessDenied", "TemporaryFailure", "ProtocolError", "NotChecked", "Expired", "AccessContextMismatch", "Corrupted"],
             Enum.GetNames<AvailabilityReason>());
 
     // ---- Available: пробный GET вернул данные пакета с 200 или 206 (ТЗ §9.4 п. 4) ----
