@@ -14,12 +14,12 @@
 
 `src/NuGetResolver/Output/ReportWriter.cs`, namespace `NuGetResolver.Output` (под-namespace'ы запрещены). JSON через System.Text.Json — в `Output/` он разрешён.
 
-- `static string Render(ReportInput input)`; `ReportInput(SearchResult result, IMetadataSnapshot snapshot, IReadOnlyList<KeyValuePair<string, string>> effectiveSettings)`. Модель отчёта — небольшие record'ы в этом же файле, сериализуемые `JsonSerializer` с отступом и фиксированным порядком свойств.
+- `static string Render(ReportInput input)`; `ReportInput(SearchResult result, IMetadataSnapshot snapshot, IReadOnlyList<KeyValuePair<string, string>> effectiveSettings, NuGetFramework targetFramework)` — TFM передаётся отдельным аргументом: результат поиска его не несёт, а §5 требует его в отчёте (решение владельца, 23.12.2026). Модель отчёта — небольшие record'ы в этом же файле, сериализуемые `JsonSerializer` с отступом и фиксированным порядком свойств.
 - Содержимое, по пунктам §5:
   - `targetFramework`, `optimization`, `cache`: `snapshotId`, источники с именем и состоянием (`GetSourceState`);
   - `roots`: ID, версия, rank (`CatalogEntry.Root`, `Freshness`); `pins`: ID, версия, причина (`PinJustification.Kind`, `Proven`, текст диагностики);
   - `graph`: каждый пакет — ID, версия, источник, зависимости с диапазонами (`SearchResult.Graph`, `ApplicableGroups`);
-  - `availability` — результаты проверки скачиваемости и причины исключения версий: источник, ID, версия, статус, причина, HTTP-статус, число попыток, время проверки (`SearchResult.Exclusions` и записи доступности в них);
+  - `availability` — результаты проверки скачиваемости и причины исключения версий: источник, ID, версия, статус, причина, HTTP-статус, число попыток, время проверки (выбранные версии из `SearchResult.Graph` и исключённые из `SearchResult.Exclusions` с записями доступности в них — решение владельца, 23.12.2026: на `t17` исключать нечего);
   - `constraints`: ID, диапазон, статус `absent` / `satisfied` / `pinned` / `conflict` (`SearchResult.ConstraintEvaluations`);
   - `search`: статус, причина остановки, оценка (`Score`), статистика; затем `incompleteness`, `conflicts`, `diagnostics`;
   - `nuGetValidation`: всегда `NotRun` — его меняет только `validate` (задача 8);
@@ -32,7 +32,7 @@
 `tests/NuGetResolver.Tests/Output/ReportWriterTests.cs`.
 
 - Каждый пункт §5 присутствует в отчёте по результату фикстуры `t17-…` (стратегия `latest`: есть root, pin, транзитивные пакеты, диапазоны).
-- Статусы constraints — все четыре на подходящих фикстурах (T04 — `absent`, T05 — `satisfied`, T06 — `pinned`, T08 или T10 — `conflict`).
+- Статусы constraints — все четыре на подходящих фикстурах (T04 — `absent`, T05 — `satisfied`, T06 — `pinned`, T08 — `conflict`). В оценках найденного решения `conflict` недостижим, без решения оценки пусты — статус выводится из конфликтов результата (решение владельца, 23.12.2026).
 - Детерминизм: тот же ввод → та же строка; другой `SnapshotId` → другая строка.
 - T35: значения-маячки credentials не встречаются в отчёте.
 - `nuGetValidation` — `NotRun` во всех случаях.
