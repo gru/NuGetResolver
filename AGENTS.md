@@ -64,7 +64,7 @@ Decisions fixed at scaffolding (2026-12-21):
 
 - **Target framework — `net8.0` for both projects.** This is the TFM of the tool itself; the TFM under analysis comes from `requirements.json` and does not depend on it.
 - **SDK — the 8.0.x branch via `global.json`** (`version` 8.0.100, `rollForward: latestMinor`): the machine default 10.0.100 is not picked up and no net8.0 targeting pack needs downloading. `dotnet --version` prints 8.0.x from the workspace root.
-- **Test framework — xUnit 2.9.3** with `xunit.runner.visualstudio` 4.0.2 and `Microsoft.NET.Test.Sdk` 18.13.0; no coverlet.
+- **Test framework — xUnit 2.9.3** with `xunit.runner.visualstudio` 4.0.0 and `Microsoft.NET.Test.Sdk` 18.10.1; no coverlet.
 - **NuGet libraries — `NuGet.Versioning` 7.9.1 and `NuGet.Frameworks` 7.9.1, since 2026-12-23 vendored as source** in `src/NuGetResolver/Vendored/`: the app has no `PackageReference` at all (see «Decisions fixed after task 9»). Until then they were its only package dependencies, on 7.x because the 8.0.x releases ship assets only for net10.0 and net472 (NU1701 on net8.0, an error under warnings-as-errors). The vendored copy is that same 7.9.1; a newer copy of the sources has to be checked against the 8.0.x SDK the same way before it replaces them.
 - **No `Directory.Packages.props` in the repository.** The test project's package versions are written directly in its `.csproj`; the app's `.csproj` has none.
 
