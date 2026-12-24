@@ -39,16 +39,25 @@ Directory.Packages.props: /tmp/nr/Directory.Packages.props
 
 ```xml
 <Project>
-  <PropertyGroup>
-    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-  </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Serilog" Version="4.0.2" />
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
   </ItemGroup>
 </Project>
 ```
+
+Файл — только каталог версий. Центральное управление версиями и transitive pinning он сам не включает: оба свойства задаёт другой файл solution, обычно `Directory.Build.props`.
+
+```xml
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+</Project>
+```
+
+Без этих свойств NuGet игнорирует `Directory.Packages.props`.
 
 Диапазон `Serilog` в примере ограничен сверху 4.1.0. `Serilog.Sinks.Console` 6.1.2 требует `Serilog [4.4.2,)`, что вне диапазона, поэтому выбрана 6.1.1 — новейшая из версий, работающих с `Serilog` 4.0.x. С диапазоном `[4.0.0,)` инструмент выбрал бы 4.4.2 и 6.1.2.
 
@@ -69,7 +78,7 @@ SnapshotId: 6a83ddeb9b59…
 «Не проверялась» — это перечисленные в индексах версии вне диапазонов требований: требования не могут их выбрать, поэтому их скачиваемость не проверяют.
 
 - В stderr шаги 1–2 печатают диагностику: ход сбора и предупреждение `CompatibilityUnverified` на каждую выбранную версию. Это ожидаемо: совместимость с TFM остаётся непроверенной до restore (см. [Ограничения модели](#ограничения-модели)).
-- Пути в примерах условные. Без `--cache`, `--output` и `--report` кеш лежит в `./.nuget-resolver/cache`, а `Directory.Packages.props` пишется в текущий каталог — то, что нужно в корне вашего solution, но не в корне этого репозитория: такой файл включит CPM для сборки самого инструмента, и она сломается с NU1008.
+- Пути в примерах условные. Без `--cache`, `--output` и `--report` кеш лежит в `./.nuget-resolver/cache`, а `Directory.Packages.props` пишется в текущий каталог — то, что нужно в корне вашего solution, но не в корне этого репозитория: инструменту такой файл не нужен.
 - Результат печатается в stdout, диагностика — в stderr.
 
 Инструмент можно опубликовать один раз и запускать без `dotnet run`:

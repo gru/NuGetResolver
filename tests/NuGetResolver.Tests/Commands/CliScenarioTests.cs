@@ -48,9 +48,7 @@ public sealed class CliScenarioTests
         }
 
         Assert.Equal(
-            "<Project>\r\n  <PropertyGroup>\r\n    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>\r\n" +
-            "    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>\r\n  </PropertyGroup>\r\n" +
-            "  <ItemGroup Label=\"Pins\">\r\n    <PackageVersion Include=\"C\" Version=\"2.10.0\" />\r\n  </ItemGroup>\r\n" +
+            "<Project>\r\n  <ItemGroup Label=\"Pins\">\r\n    <PackageVersion Include=\"C\" Version=\"2.10.0\" />\r\n  </ItemGroup>\r\n" +
             "  <ItemGroup>\r\n    <PackageVersion Include=\"A\" Version=\"5.0.0\" />\r\n    <PackageVersion Include=\"B\" Version=\"4.0.0\" />\r\n  </ItemGroup>\r\n</Project>",
             File.ReadAllText(harness.PropsPath));
         Assert.Equal(firstReport, File.ReadAllBytes(report));

@@ -15,27 +15,19 @@ namespace NuGetResolver.Tests.Output;
 /// <summary>
 /// Вывод <c>Directory.Packages.props</c> (задача 5; ТЗ §5, §13 — T13, T17, T18, T23): образец §5 побайтово,
 /// детерминированность, настоящий каталог поиска, атомарная запись и неудачная запись без ущерба для прежнего файла.
-/// Вид файла — решения владельца: без объявления XML, первой идёт именованная группа pins.
+/// Вид файла — решения владельца: без объявления XML, без <c>PropertyGroup</c> (CPM включает другой props-файл
+/// solution), первой идёт именованная группа pins.
 /// </summary>
 public sealed class PropsWriterTests
 {
     private const string T13Fixture = "t13-root-also-transitive.json";
     private const string T17Fixture = SearchFixtureScenarios.T17Fixture;
 
-    // Строки <PropertyGroup> — одинаковы во всех файлах.
-    private static readonly string[] PropertyGroupLines =
-    [
-        "  <PropertyGroup>",
-        "    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>",
-        "    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>",
-        "  </PropertyGroup>",
-    ];
-
-    // Образец ТЗ §5: файл начинается сразу с Project, один ItemGroup без атрибутов, без перевода строки в конце.
+    // Образец ТЗ §5: файл начинается сразу с Project, затем один ItemGroup без атрибутов, без перевода строки в
+    // конце; PropertyGroup в файле нет (решение владельца, 2026-12-24, образец §5 обновлён).
     private static readonly string[] SampleLines =
     [
         "<Project>",
-        .. PropertyGroupLines,
         "  <ItemGroup>",
         "    <PackageVersion Include=\"PackageA\" Version=\"5.0.0\" />",
         "    <PackageVersion Include=\"PackageB\" Version=\"3.2.0\" />",
@@ -82,7 +74,6 @@ public sealed class PropsWriterTests
         Assert.Equal(
         [
             "<Project>",
-            .. PropertyGroupLines,
             "  <ItemGroup Label=\"Pins\">",
             "    <PackageVersion Include=\"PackageC\" Version=\"2.10.0\" />",
             "    <PackageVersion Include=\"packaged\" Version=\"1.0.0\" />",
@@ -101,8 +92,8 @@ public sealed class PropsWriterTests
         // Только roots: группы pins нет и пустой группы нет — файл как образец §5.
         Assert.Equal(SampleLines, Lines(PropsWriter.Render(SampleCatalog())));
 
-        // Пустой каталог: один PropertyGroup.
-        Assert.Equal(["<Project>", .. PropertyGroupLines, "</Project>"], Lines(PropsWriter.Render([])));
+        // Пустой каталог: пустой Project без групп — самозакрывающийся тег, без перевода строки.
+        Assert.Equal(["<Project />"], Lines(PropsWriter.Render([])));
     }
 
     // ---- T18: повторный запуск с тем же snapshot — побайтово идентичный XML ----
@@ -171,7 +162,6 @@ public sealed class PropsWriterTests
         Assert.Equal(
         [
             "<Project>",
-            .. PropertyGroupLines,
             "  <ItemGroup Label=\"Pins\">",
             "    <PackageVersion Include=\"C\" Version=\"2.10.0\" />",
             "  </ItemGroup>",
@@ -195,7 +185,6 @@ public sealed class PropsWriterTests
         Assert.Equal(
         [
             "<Project>",
-            .. PropertyGroupLines,
             "  <ItemGroup>",
             "    <PackageVersion Include=\"A\" Version=\"5.0.0\" />",
             "    <PackageVersion Include=\"B\" Version=\"3.0.0\" />",
@@ -217,7 +206,6 @@ public sealed class PropsWriterTests
         Assert.Equal(
         [
             "<Project>",
-            .. PropertyGroupLines,
             "  <ItemGroup>",
             "    <PackageVersion Include=\"PackageA\" Version=\"3.0.0\" />",
             "    <PackageVersion Include=\"PackageB\" Version=\"2.0.0\" />",

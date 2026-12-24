@@ -17,6 +17,8 @@ namespace NuGetResolver.Output;
 /// §5). Первая группа (<c>ItemGroup Label="Pins"</c>) — дополнительные pins, вторая, без атрибутов, — roots; внутри
 /// каждой группы записи отсортированы по ID; группа без записей не пишется. Для MSBuild и NuGet несколько
 /// <c>ItemGroup</c> — один набор <c>PackageVersion</c>.</para>
+/// <para><c>PropertyGroup</c> не пишется: файл сам не включает центральное управление версиями и transitive pinning —
+/// оба свойства задаёт другой props-файл solution (решение владельца, 2026-12-24; образец §5 обновлён).</para>
 /// <para>Формат фиксирован: UTF-8 без BOM, переводы строки CRLF, отступ в два пробела, без комментариев и без
 /// завершающего пробела — он не зависит от платформы, культуры и порядка записей на входе (T18).</para>
 /// </remarks>
@@ -34,9 +36,9 @@ public static class PropsWriter
     private static readonly UTF8Encoding Utf8WithoutBom = new(encoderShouldEmitUTF8Identifier: false);
 
     /// <summary>
-    /// Рендерит <c>Directory.Packages.props</c> по каталогу результата поиска (ТЗ §5): <c>Project</c> с
-    /// <c>PropertyGroup</c> центрального управления версиями и transitive pinning и группами записей
-    /// <c>PackageVersion</c> — по одной на элемент каталога, с его написанием ID и нормализованной версией.
+    /// Рендерит <c>Directory.Packages.props</c> по каталогу результата поиска (ТЗ §5): <c>Project</c> с группами
+    /// записей <c>PackageVersion</c> — по одной на элемент каталога, с его написанием ID и нормализованной версией.
+    /// Ключи CPM файл не содержит — см. замечания класса.
     /// </summary>
     /// <param name="catalog">
     /// Записи каталога — <see cref="SearchResult.Catalog"/>: по одной на root и на дополнительный pin; обычные
@@ -78,10 +80,8 @@ public static class PropsWriter
             (entry is CatalogEntry.Pin ? pins : roots).Add(entry);
         }
 
-        var project = new XElement("Project",
-            new XElement("PropertyGroup",
-                new XElement("ManagePackageVersionsCentrally", "true"),
-                new XElement("CentralPackageTransitivePinningEnabled", "true")));
+        // Файл — только каталог: PropertyGroup с ключами CPM не пишется, их задаёт другой props-файл solution.
+        var project = new XElement("Project");
         AddGroup(project, PinsGroupLabel, pins);
         AddGroup(project, label: null, roots);
 

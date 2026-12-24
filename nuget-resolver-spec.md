@@ -129,10 +129,6 @@
 
 ```xml
 <Project>
-  <PropertyGroup>
-    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-  </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="PackageA" Version="5.0.0" />
     <PackageVersion Include="PackageB" Version="3.2.0" />
