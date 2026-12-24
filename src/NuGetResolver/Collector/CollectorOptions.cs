@@ -33,9 +33,9 @@ public sealed class CollectorOptions
     /// <summary>Предел времени всего сбора по умолчанию: 10 минут.</summary>
     public static readonly TimeSpan DefaultOverallTimeout = TimeSpan.FromMinutes(10);
 
-    /// <summary>Срок жизни метаданных версии по умолчанию: 24 часа (ТЗ §9.3: политика refresh учитывает возможность
+    /// <summary>Срок жизни метаданных версии по умолчанию: 30 дней (ТЗ §9.3: политика refresh учитывает возможность
     /// изменения метаданных или содержимого на приватных feeds).</summary>
-    public static readonly TimeSpan DefaultMetadataTtl = TimeSpan.FromHours(24);
+    public static readonly TimeSpan DefaultMetadataTtl = TimeSpan.FromDays(30);
 
     private readonly IReadOnlyList<SourceConfig> _sources;
 

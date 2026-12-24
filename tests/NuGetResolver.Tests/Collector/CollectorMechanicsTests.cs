@@ -544,7 +544,7 @@ public sealed class CollectorMechanicsTests
         var before = directory.TreeImage(outside);
 
         // Ребро сузилось, срок жизни метаданных истёк: U 1.0.0 не нужна, её метаданные подлежали удалению.
-        clock.Now = CollectorScenario.Started.AddHours(25);
+        clock.Now = CollectorScenario.Started.AddDays(31);
         var feed = new FakeV3Feed(Edge("U", "[2.0.0,)"));
         var options = CollectorScenario.Options(directory.CacheRoot, feed, feed.SourceConfigs, clock);
         var report = await CollectorScenario.Collect(TestRequirements.Roots(("T", "*")).Build(), options);

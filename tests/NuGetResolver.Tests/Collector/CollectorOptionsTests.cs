@@ -43,7 +43,7 @@ public sealed class CollectorOptionsTests
         Assert.Equal([Public], options.Sources);
         Assert.Equal("cache", options.CachePath);
         Assert.Equal(CollectorOptions.DefaultMetadataTtl, options.MetadataTtl);
-        Assert.Equal(TimeSpan.FromHours(24), options.MetadataTtl);
+        Assert.Equal(TimeSpan.FromDays(30), options.MetadataTtl);
         Assert.Null(options.LogSink);
     }
 

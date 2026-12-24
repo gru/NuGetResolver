@@ -73,20 +73,22 @@ public sealed class CollectorMetadataLifetimeTests
     // ---- Срок жизни метаданных (ТЗ §9.3) ----
 
     [Theory]
-    [InlineData(0, 23, 59, 59, false)]
-    [InlineData(1, 0, 0, 0, true)]
+    [InlineData(29, 23, 59, 59, false)]
+    [InlineData(30, 0, 0, 0, true)]
     public async Task T21_Metadata_older_than_their_lifetime_are_requested_again_while_fresh_metadata_are_reused(int days, int hours, int minutes, int seconds, bool rerequested)
     {
         using var directory = new CacheTestDirectory();
         var clock = new FakeClock(CollectorScenario.Started);
         var repository = Chain();
         var requirements = TestRequirements.Roots(("A", "*")).Build();
-        await CollectorScenario.Collect(requirements, CollectorScenario.Options(directory.CacheRoot, new FakeV3Feed(repository), new FakeV3Feed(repository).SourceConfigs, clock));
+        // Срок проверки скачиваемости шире срока метаданных: пробные GET не повторяются и не мешают границе метаданных.
+        var availabilityTtl = TimeSpan.FromDays(31);
+        await CollectorScenario.Collect(requirements, CollectorScenario.Options(directory.CacheRoot, new FakeV3Feed(repository), new FakeV3Feed(repository).SourceConfigs, clock, availabilityTtl: availabilityTtl));
 
-        // Срок жизни метаданных (24 часа по умолчанию) истёк — или ещё нет.
+        // Срок жизни метаданных (30 дней по умолчанию) истёк — или ещё нет.
         clock.Now = CollectorScenario.Started + new TimeSpan(days, hours, minutes, seconds);
         var feed = new FakeV3Feed(repository);
-        var options = CollectorScenario.Options(directory.CacheRoot, feed, feed.SourceConfigs, clock);
+        var options = CollectorScenario.Options(directory.CacheRoot, feed, feed.SourceConfigs, clock, availabilityTtl: availabilityTtl);
         var report = await CollectorScenario.Collect(requirements, options);
 
         var snapshot = CollectorScenario.Open(directory.CacheRoot, options);
@@ -122,7 +124,7 @@ public sealed class CollectorMetadataLifetimeTests
         Assert.Equal([PackageId.Create("A"), PackageId.Create("B")], kept.Result.Graph!.Packages.Select(static package => package.Id));
 
         // Срок истёк: registration перечитан, граф — по новым зависимостям, а B больше в графе нет.
-        clock.Now = CollectorScenario.Started.AddHours(25);
+        clock.Now = CollectorScenario.Started.AddDays(31);
         var later = new FakeV3Feed(Rewritten("C"));
         var laterOptions = CollectorScenario.Options(directory.CacheRoot, later, later.SourceConfigs, clock);
         var report = await CollectorScenario.Collect(requirements, laterOptions);
@@ -233,7 +235,7 @@ public sealed class CollectorMetadataLifetimeTests
         Assert.True(File.Exists(dropped));
 
         // Ребро сузилось до [2.0.0,) и срок жизни истёк: U 2.0.0 перезапрошена, U 1.0.0 — вне ребра — убрана из кеша.
-        clock.Now = CollectorScenario.Started.AddHours(25);
+        clock.Now = CollectorScenario.Started.AddDays(31);
         var laterRepository = new SnapshotBuilder("net8.0")
             .Package("T", p => p.Version("1.0.0", v => v.DependsOn("U", "[2.0.0,)")))
             .Package("U", p => p.Versions("1.0.0", "2.0.0"))
